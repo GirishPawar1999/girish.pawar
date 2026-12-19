@@ -1,120 +1,31 @@
-# 🧠 Girish Pawar - Personal Portfolio Website
+# Girish Pawar — portfolio
 
-Welcome to the source code of my personal portfolio website!  
-Live Link 👉 [https://girishpawar1999.github.io/girish.pawar/](https://girishpawar1999.github.io/girish.pawar/)
+Static site, no build step. The home page is a Claude Code style terminal chat. **About** (profile and projects in one page) and **Contact** use a floating pill nav, sticky section titles, stacking project cards and isometric art. Press `⌘K` / `Ctrl+K` (or `/`) anywhere for search. `#/projects` still works and lands on the Work section of About.
 
----
+## Deploy on GitHub Pages
+1. Push this folder to a repository's `main` branch.
+2. **Settings → Pages → Source: GitHub Actions.**
+3. Every push runs `.github/workflows/pages.yml`, which publishes the site and bundles the model beside it.
 
-## 🚀 About the Project
+Preview locally: `python3 -m http.server` and open http://localhost:8000 (the model needs http, not `file://`).
 
-This portfolio is more than a personal website — it's a reflection of my journey, passion, and evolving skills in the field of Artificial Intelligence, Machine Learning, and Data Engineering.
+## The on-device model
+`SmolLM2-360M-Instruct` (q4) starts downloading in the background. The browser caches it, so return visits are fast. Progress shows in the status line under the prompt. With Data Saver, 2G/3G or under 4 GB RAM it is skipped and offered on demand. Add `?nomodel` to the URL to skip it.
 
-As an AI/ML student, my focus lies at the intersection of:  
-- 🤖 Large Language Models (LLMs)  
-- ⚙️ MLOps and Deployment  
-- ☁️ Cloud Computing (Azure/GCP)  
-- 📊 Intelligent Data Pipelines  
+The site looks for the model in `./models/` first, then the Hugging Face Hub. The model file is far over GitHub's 100 MB git limit, so it is **not committed**: the workflow runs `node scripts/fetch-model.mjs` at deploy time. To test self-hosting locally, run the same command (it writes to `./models`, which is git-ignored). To swap models, change `ID` in that script and `MODEL` in `script.js`.
 
----
+## Chat tools (`tools.js`)
+Routed by intent, run in the visitor's browser, no API keys: web lookup (Google if configured, otherwise Wikipedia), weather and local time (Open-Meteo), Hacker News headlines, your live GitHub repos, and a calculator. Unmatched questions go to web lookup first; the model then writes the answer from what was found. Add a tool by adding an entry to `T` and a rule in `T.match`.
 
-## 🎨 Design Inspiration
+## Google Search for the chat
+Questions that aren't about Girish go to the web. Google has no keyless search, so it is opt-in:
+1. Create a [Programmable Search Engine](https://programmablesearchengine.google.com/) set to search the entire web and copy its **Search engine ID**.
+2. In Google Cloud, enable *Custom Search API* and create an API key. **Restrict the key to your site's URL (HTTP referrers)**, because it is visible in the page source.
+3. Put both values in `config.js`. Free tier: 100 searches a day.
 
-The UI/UX of this website draws inspiration from **OpenAI’s ChatGPT interface**.  
-I wanted the experience to feel minimal, responsive, and interactive — just like modern conversational AI tools.
+With `config.js` left blank the chat falls back to Wikipedia.
 
----
+## Editing content
+`KB`, `PATH`, `SK`, `CE`, `STATS` and `SUGG` at the top of `script.js` drive the chat answers, the four terminal suggestions and the About page. Isometric scenes are box lists in `iso.js`. The contact form uses EmailJS and the visit counter a Google Apps Script web app.
 
-## 📁 Project Structure
-
-├── index.html # Homepage
-├── aboutme.html # About Me section
-├── contact.html # Contact form with EmailJS integration
-├── assets/
-│ ├── Images/ # GIFs and visual content
-│ └── resume.pdf # Downloadable resume
-├── style.css # Core styling
-├── script.js # JavaScript interactions
-└── README.md # This file
-
-yaml
-Copy
-Edit
-
----
-
-## ✉️ Features
-
-- 📄 Downloadable Resume  
-- 📬 Contact form with **EmailJS integration**  
-- 🎞️ Animated visuals using **Lottie** or **GIFs**  
-- 🔄 Theme toggling support (Light/Dark)  
-- 📱 Fully responsive design
-- 📄 Visitors Count
-
----
-## 📌 How to add visitors count
-- Create a google sheet name it as "Visitor's count"
-- A0 Cell Type Counts, A1 cell Type 0
-- Go to Extensions->App Script
-- Paste the following code
-```javascript
-function doGet(e) {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Sheet1");
-  const countCell = sheet.getRange("A2");
-  let count = countCell.getValue();
-
-  // Increment count by 1
-  count++;
-
-  // Save the new count
-  countCell.setValue(count);
-
-  // Prepare JSON response
-  const output = ContentService.createTextOutput(JSON.stringify({ count: count }));
-  output.setMimeType(ContentService.MimeType.JSON);
-  return output;
-}
-```
-- Go to Deploy-> New Deployment -> Make the Access to ANYONE
-- Replace the Webapp URL with yours
-- And You have Visitors Count :)
-## 🛠️ Tech Stack
-
-- **HTML5 / CSS3 / JavaScript**  
-- [EmailJS](https://www.emailjs.com/) for contact form  
-- Responsive Design with media queries  
-- Hosted on **GitHub Pages**  
-
----
-
-## 📌 To Run Locally
-
-1. Clone this repository:
-
-```bash
-Note: Ask for permission before, you copy the file :)
-git clone https://github.com/girishpawar1999/girish.pawar.git
-cd girish.pawar
-Open index.html in your browser (no backend setup needed).
-
-(Optional) Replace EmailJS service_id, template_id, and public_key with your own credentials in the JavaScript file to activate the contact form.
-
-💡 Future Enhancements
-Add blog/articles section
-
-Integrate backend for advanced contact analytics
-
-Live chat or AI chatbot integration
-
-Unique Visitors count
-
-📫 Let's Connect!
-💼 LinkedIn
-
-📬 girishpawar1999@gmail.com
-
-📝 License
-This project is licensed under the MIT License.
-
-👋 Thanks for checking it out!
-If you like this project, feel free to ⭐ the repo and connect!
+MIT licensed.
