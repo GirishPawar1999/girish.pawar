@@ -1,2 +1,3 @@
-/* Optional: Google Programmable Search. Leave blank to fall back to Wikipedia. See README. */
-window.GP_CONFIG = { googleKey: "", googleCx: "" };
+/* tavilyKey: optional. Web search works without it (Tavily keyless, rate limited). A key here is public to every visitor.
+   localModel: true only after running scripts/fetch-model.mjs. */
+window.GP_CONFIG = { tavilyKey: "", localModel: false };

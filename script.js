@@ -55,7 +55,10 @@ const CE = [["AWS Cloud Practitioner Essentials", "Udemy, 2026. Working toward t
 ["Building Video AI Applications at the Edge on Jetson Nano", "NVIDIA."], ["Introduction to Generative AI", "Google."],
 ["Supervised Machine Learning: Regression and Classification", "Stanford."], ["Introduction to Python", "Microsoft."], ["Qlik Sense dashboard development", "Professional qualification."]];
 const STATS = [[3, "+", "years shipping production software"], [23, "", "plants on one analytics platform"], [95, "%", "retrieval accuracy on NEXUS"], [99.3, "%", "accuracy on edge vision in production"]];
-const DO = [["Backend systems", "Node.js and Python services, Kafka event streams and PostgreSQL.", "web"], ["Cloud-native delivery", "Docker, Kubernetes and AWS with zero-downtime CI/CD.", "cloud"], ["Applied ML", "RAG pipelines and LLM features that run in production.", "ai"], ["Edge AI", "Vision models on Jetson Orin at 98.9% to 99.3% accuracy.", "vision"]];
+const DO = [["Backend systems", "Node.js and Python services, Kafka event streams and PostgreSQL.", "log"], ["Cloud-native delivery", "Docker, Kubernetes and AWS with zero-downtime CI/CD.", "rollout"], ["Applied ML", "RAG pipelines and LLM features that run in production.", "retrieve"], ["Edge AI", "Vision models on Jetson Orin at 98.9% to 99.3% accuracy.", "detect"]];
+/* Which Hairline figure (figures/*.js) each project shows. */
+const FIG = { nexus: "agents", gmail: "inbox", genie: "plants", vision: "inspect", tickets: "board", ags: "sensors" };
+const figure = n => `<div class="figwrap"><div class="fig" data-fig="${n}"></div><span class="read" aria-live="off"></span></div>`;
 const TL = { nexus: "Four agents that answer technician questions from company documents", gmail: "An email client with local AI and no cloud", genie: "One analytics platform across 23 plants", vision: "Production vision pipelines on a Jetson Orin", tickets: "Event-driven ticketing with zero-downtime deploys", ags: "Emissions monitoring for nearly ten thousand devices" };
 const PAGES = [["chat", "Chat", "ch"], ["about", "About", "us"], ["contact", "Contact", "ml"]];
 
@@ -73,16 +76,17 @@ const dec = n => String(n).includes(".") ? 1 : 0;
 $("#stats").innerHTML = STATS.map((s, i) => `<div data-r style="--d:${i * .07}s"><b><em data-to="${s[0]}" data-dec="${dec(s[0])}">0</em><i>${s[1]}</i></b><span>${s[2]}</span></div>`).join("");
 $("#bio").innerHTML = `<p>${KB[0].x}</p><p>${KB.find(c => c.id === "kvar").x}</p><p>Away from work I like turning a research idea into something a person can actually use, which is why most of what I build ships with a working interface.</p>`;
 $("#facts").innerHTML = [["Based in", "Adelaide, South Australia"], ["Studying", "M.S. AI & ML, University of Adelaide"], ["Background", "Electronics engineering, Mumbai"], ["Focus", "LLMs, RAG and edge AI"]].map(f => `<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join("");
-$("#doing").innerHTML = DO.map((d, i) => `<div class="tile" data-spot data-r style="--d:${i * .06}s"><div class="art">${ISO.scene(d[2], d[0])}</div><h3>${d[0]}</h3><p>${d[1]}</p></div>`).join("");
+$("#doing").innerHTML = DO.map((d, i) => `<div class="tile" data-spot data-r style="--d:${i * .06}s">${figure(d[2])}<h3>${d[0]}</h3><p>${d[1]}</p></div>`).join("");
 const ALL = SK.flatMap(s => s[1].split(", "));
 const DEV = { Python:"python", JavaScript:"javascript", "C++":"cplusplus", "Embedded C":"c", SQL:"azuresqldatabase", React:"react", "Node.js":"nodejs", Express:"express", HTML:"html5", CSS:"css3", AWS:"amazonwebservices", Docker:"docker", Kubernetes:"kubernetes", Kafka:"apachekafka", PostgreSQL:"postgresql", MongoDB:"mongodb", LLMs:"tensorflow", RAG:"pytorch", HuggingFace:"huggingface", TensorFlow:"tensorflow", OpenCV:"opencv", CUDA:"nvidia", Pandas:"pandas", NumPy:"numpy", Git:"git", Jira:"jira", "Power BI":"powerbi", Tableau:"tableau", "Qlik Sense":"qlik" };
 const tech = x => DEV[x] ? `<i class="devicon-${DEV[x]}-plain colored" aria-hidden="true"></i>` : `<span class="techfallback" aria-hidden="true">${x.slice(0,1)}</span>`;
 const half = Math.ceil(ALL.length / 2), mqr = (a, c) => `<div class="rw ${c}" aria-hidden="${c ? "true" : "false"}">${[...a, ...a].map(x => `<span>${tech(x)}${x}</span>`).join("")}</div>`;
 $("#mq").innerHTML = mqr(ALL.slice(0, half), "") + mqr(ALL.slice(half), "rev");
-$("#stack").innerHTML = SK.map(e => `<div><h3>${e[0]}</h3><p class="techline">${e[1].split(", ").map(x => `${tech(x)}<span>${x}</span>`).join(" ")}</p></div>`).join("");
-$("#worklist").innerHTML = KB.filter(c => c.m).map((c, i) => `<article class="proj" id="p-${c.id}" style="--i:${i}"><div class="pa"><div class="art">${ISO.scene(c.id, c.t + " illustration")}</div></div><div class="pc" data-spot><p class="pm"><b>${c.m.r}</b><span>${c.m.d}</span></p><h3>${c.t}</h3><p class="tl">${TL[c.id]}</p><p>${c.x}</p><p class="tags">${chips(c.m.g)}</p><p class="lk">${c.m.u ? `<a href="${c.m.u}" target="_blank" rel="noopener">Repository ${ic("ex")}</a>` : ""}<button type="button" class="askb" data-q="Tell me about ${c.t}">Ask about this ${ic("ch")}</button></p></div></article>`).join("");
+$("#stack").innerHTML = SK.map(e => `<div><h3>${e[0]}</h3><p>${e[1]}</p></div>`).join("");
+$("#worklist").innerHTML = KB.filter(c => c.m).map((c, i) => `<article class="proj" id="p-${c.id}" style="--i:${i}"><div class="pa">${figure(FIG[c.id])}</div><div class="pc" data-spot><p class="pm"><b>${c.m.r}</b><span>${c.m.d}</span></p><h3>${c.t}</h3><p class="tl">${TL[c.id]}</p><p>${c.x}</p><p class="tags">${chips(c.m.g)}</p><p class="lk">${c.m.u ? `<a href="${c.m.u}" target="_blank" rel="noopener">Repository ${ic("ex")}</a>` : ""}<button type="button" class="askb" data-q="Tell me about ${c.t}">Ask about this ${ic("ch")}</button></p></div></article>`).join("");
 $("#exp").innerHTML = PATH.map(e => `<div class="te" data-r><p class="d">${e.d}</p><h3>${e.t}</h3><p class="ro">${e.r}</p><p class="x">${e.x}</p><ul>${e.h.map(h => `<li>${h}</li>`).join("")}</ul></div>`).join("");
 $("#certs").innerHTML = CE.map(e => `<div class="cr"><h3>${e[0]}</h3><p>${e[1]}</p>${e[2] ? `<a href="${e[2]}" target="_blank" rel="noopener">Show credential ${ic("ex")}</a>` : ""}</div>`).join("");
+mountFigures();
 $("#cart").innerHTML = ISO.scene("mail", "Isometric mailbox with a letter on its way");
 $("#copyem").addEventListener("click", () => navigator.clipboard.writeText("girishpawar.connect@gmail.com").then(() => GP.toast("Email copied")).catch(() => {}));
 
@@ -171,8 +175,9 @@ async function kb(b, text, r, extra) {
 }
 const stackHtml = () => `<p>Here’s what I work with day to day:</p><ul>${SK.map(s => `<li><b>${s[0]}</b> <span class="m">·</span> ${s[1]}</li>`).join("")}</ul>`;
 
-/* On-device model. Starts downloading in the background. Looks in ./models first (see README), then the Hugging Face Hub. */
-const MODEL = "onnx-community/SmolLM2-360M-Instruct", MNAME = "SmolLM2-360M";
+/* On-device model. Starts loading in the background. The library is served from ./vendor and the model from ./models
+   (run scripts/fetch-model.mjs once, see README). Without ./models it falls back to the Hugging Face Hub. */
+const MODEL = "HuggingFaceTB/SmolLM2-360M-Instruct", MNAME = "SmolLM2-360M";
 const SYS = "You are a concise, friendly assistant inside Girish Pawar’s portfolio website. Answer in under 120 words. If context is provided, answer from it. If asked about Girish, say you only know what is written on this site.";
 const M = { state: "idle", pct: 0, dev: "" };
 const setM = (st, p) => { M.state = st; if (p != null) M.pct = p; paintModel(); dispatchEvent(new Event("gp:model")); };
@@ -182,17 +187,51 @@ function paintModel() {
     : M.state === "skipped" ? `○ on-device model off (data saver)` : M.state === "error" ? `○ model unavailable` : "";
 }
 let TF, gen, loading;
+/* Git hosts reject very large files, so the weights are stored in parts. This cache joins them back into one file. */
+const partsCache = dir => {
+  const store = () => typeof caches === "undefined" ? Promise.resolve(null) : caches.open("transformers-cache").catch(() => null);
+  const part = async url => {
+    const c = await store(), hit = c && await c.match(url); if (hit) return new Uint8Array(await hit.arrayBuffer());
+    const r = await fetch(url); if (!r.ok) throw new Error(`Missing model part ${url} (${r.status})`);
+    if (c) await c.put(url, r.clone()).catch(() => {});
+    return new Uint8Array(await r.arrayBuffer());
+  };
+  return {
+    async match(key) {
+      const url = String(key);
+      if (url.startsWith(dir) && url.endsWith(".onnx")) {
+        const r = await fetch(url + ".parts.json", { cache: "no-cache" });
+        if (r.ok) {
+          const { size, parts } = await r.json(); let i = 0;
+          const body = new ReadableStream({ async pull(s) { if (i === parts) return s.close(); s.enqueue(await part(`${url}.part${i++}`)); } });
+          return new Response(body, { headers: { "content-length": String(size) } });
+        }
+      }
+      return (await store())?.match(key);
+    },
+    async put(key, res) { await (await store())?.put(key, res); }
+  };
+};
 function loadModel() {
   if (gen) return Promise.resolve(gen);
   return loading = loading || (async () => {
     setM("loading", 0);
     try {
-      TF = TF || await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6");
-      TF.env.localModelPath = new URL("models/", location.href).href;
-      TF.env.allowLocalModels = await fetch(`models/${MODEL}/config.json`, { method: "HEAD" }).then(r => r.ok, () => false);
+      TF = TF || await import(new URL("vendor/transformers/transformers.min.js", location.href).href);
+      TF.env.backends.onnx.wasm.wasmPaths = new URL("vendor/transformers/", location.href).href;
+      const dir = new URL("models/", location.href).href;
+      const local = !!window.GP_CONFIG?.localModel;   // probing for the folder would log a 404
+      TF.env.backends.onnx.logLevel = "error";
+      TF.env.localModelPath = dir;
+      TF.env.allowLocalModels = local;
+      TF.env.allowRemoteModels = !local;
+      TF.env.useCustomCache = local;
+      TF.env.customCache = local ? partsCache(dir) : null;
       const f = {}, cb = p => { if (p.status === "progress" && p.total) { f[p.file] = [p.loaded, p.total]; let l = 0, t = 0; for (const v of Object.values(f)) { l += v[0]; t += v[1]; } M.mb = Math.round(l / 1e6) + " of " + Math.round(t / 1e6) + " MB"; setM("loading", l / t); } };
-      for (const device of navigator.gpu ? ["webgpu", "wasm"] : ["wasm"]) {
-        try { gen = await TF.pipeline("text-generation", MODEL, { device, dtype: "q4", progress_callback: cb }); M.dev = device === "webgpu" ? "WebGPU" : "CPU"; setM("ready", 1); return gen; }
+      // Ask for a GPU adapter first: a failed WebGPU start also breaks the CPU fallback that follows it.
+      const adapter = await navigator.gpu?.requestAdapter().catch(() => null);
+      for (const device of adapter ? ["webgpu", "wasm"] : ["wasm"]) {
+        try { gen = await TF.pipeline("text-generation", MODEL, { device, dtype: "q4", progress_callback: cb, session_options: { logSeverityLevel: 3 } }); M.dev = device === "webgpu" ? "WebGPU" : "CPU"; setM("ready", 1); return gen; }
         catch (e) { console.warn("Model load failed on", device, e); }
       }
       throw new Error("model load failed");
@@ -232,8 +271,7 @@ const source = (b, r) => { if (r.site) L(b, "res", `Source <a class="src" href="
 async function viaTool(b, tm) { const r = await runTool(b, tm[0], tm[1]); if (r) { L(b, "ans", r.html); source(b, r); } }
 async function general(b, text, me) {
   const r = await runTool(b, "web", text);
-  if (r && gen) { await llm(b, text, me, r.ctx); source(b, r); return; }
-  if (r) { L(b, "ans", r.html); source(b, r); if (M.state === "loading") L(b, "res", `On-device model still downloading (${Math.round(M.pct * 100)}%). It will rewrite answers like this once ready.`); return; }
+  if (r) { L(b, "ans", r.html); source(b, r); return; }   // show what the search found; a 360M model rewriting it can invent facts
   if (gen || M.state === "loading") return llm(b, text, me);
   L(b, "ans", "<p>That isn’t on my site and the web search found nothing. I can still try with a small language model that runs entirely in your browser. Nothing you type leaves your device.</p>");
   const act = document.createElement("div"); act.className = "act";
@@ -254,7 +292,8 @@ async function ask(text) {
     else if (sg && sg.ids) await kb(b, text, sg.ids.map(id => ({ c: KB.find(k => k.id === id), s: 9 })), sg.ids.map(id => `<p>${KB.find(k => k.id === id).x}</p>`).join(""));
     else if (sg && sg.stack) await kb(b, text, [{ c: KB.find(k => k.id === "skills"), s: 9 }], stackHtml());
     else if (sg && sg.tool) await viaTool(b, sg.tool);
-    else { const f = find(t), tm = f.hit ? null : TOOLS.match(t); if (f.hit) await kb(b, text, f.r); else if (tm) await viaTool(b, tm); else await general(b, text, me); }
+    else { const web = /^(search|google|look up|lookup)\b/.test(t) || (/^(what (is|are)|who (is|are|was)|explain|define)\b/.test(t) && !/\b(you|your|girish|his|nexus|genie|gm-ai-l|kvar|ags)\b/.test(t));
+      const f = web ? { hit: false } : find(t), tm = f.hit ? null : TOOLS.match(t); if (f.hit) await kb(b, text, f.r); else if (tm) await viaTool(b, tm); else await general(b, text, me); }
   } catch (e) { console.error(e); L(b, "res", "Something went wrong. Please try again."); }
   if (me !== run) return;
   setBusy(false); setSug(); q.focus({ preventScroll: true });

@@ -5,11 +5,22 @@ const geo = async c => { const d = await J(`https://geocoding-api.open-meteo.com
 const WMO = c => c < 1 ? "clear" : c < 4 ? "partly cloudy" : c < 50 ? "foggy" : c < 60 ? "drizzle" : c < 70 ? "rain" : c < 80 ? "snow" : c < 90 ? "showers" : "thunderstorms";
 const a = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
 const cfg = () => window.GP_CONFIG || {};
+const h = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const clip = (s, n) => { s = String(s || "").replace(/[#*_`>|]+|\[|\]\([^)]*\)/g, " ").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n).replace(/\s\S*$/, "") + "…" : s; };
+let tavilyOff = 0;
 const T = {
-  google: { async run(q) {
-    const c = cfg(), d = await J(`https://www.googleapis.com/customsearch/v1?key=${c.googleKey}&cx=${c.googleCx}&num=4&q=${encodeURIComponent(q)}`), it = d.items;
-    if (!it) return null; const x = s => s.replace(/</g, "&lt;");
-    return { res: `Did 1 search · ${it.length} results (Google)`, html: `<p>${x(it[0].snippet || it[0].title)}</p><ul>${it.map(i => `<li>${a(i.link, x(i.title))}</li>`).join("")}</ul>`, ctx: it.map(i => i.title + ": " + i.snippet).join("\n").slice(0, 1500), url: "https://www.google.com/search?q=" + encodeURIComponent(q), site: "Google" }; } },
+  tavily: { async run(q) {
+    const key = cfg().tavilyKey, ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 9000);
+    try {
+      const r = await fetch("https://api.tavily.com/search", { method: "POST", signal: ctl.signal,
+        headers: { "Content-Type": "application/json", ...(key ? { Authorization: "Bearer " + key } : { "X-Tavily-Access-Mode": "keyless" }) },
+        body: JSON.stringify({ query: q.slice(0, 380), max_results: 4, search_depth: "basic", include_answer: true }) });
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json(), it = (d.results || []).filter(i => /^https?:/i.test(i.url));
+      if (!it.length) return null;
+      return { res: `Did 1 search · ${it.length} results`, html: `<p>${h(clip(d.answer || it[0].content, 500))}</p><ul>${it.map(i => `<li>${a(h(i.url), h(i.title || i.url))}</li>`).join("")}</ul>`, url: "", site: "" };
+    } finally { clearTimeout(timer); }
+  } },
   wiki: { label: "Web Search", busy: "Searching the web…", miss: "No web result", async run(q) {
     q = q.replace(/^(search|google|look up|lookup|find)\s+(for\s+)?/i, "").replace(/^(what|who) (is|are|was|were)( a| an| the)?\s+/i, "").replace(/^(explain|define|tell me about)\s+/i, "").replace(/\?$/, "").trim();
     const s = await J(`https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=${encodeURIComponent(q)}`);
@@ -17,9 +28,9 @@ const T = {
     const p = await J(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(h.title)}`), x = p.extract || "";
     const short = (x.match(/^(?:.*?[.!?](?:\s|$)){1,3}/) || [x])[0].trim();
     return { res: `Did 1 search · ${p.title} (Wikipedia)`, html: `<p>${short}</p>`, ctx: x.slice(0, 1500), url: p.content_urls.desktop.page, site: "Wikipedia" }; } },
-  weather: { label: "Weather", busy: "Checking the forecast…", miss: "Couldn’t find that place", async run(c) {
-    const g = await geo(c), w = await J(`https://api.open-meteo.com/v1/forecast?latitude=${g.latitude}&longitude=${g.longitude}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`), n = w.current;
-    return { res: `${[g.name, g.admin1, g.country].filter(Boolean).join(", ")}`, html: `<p>${g.name}: ${Math.round(n.temperature_2m)}°C and ${WMO(n.weather_code)}, feels like ${Math.round(n.apparent_temperature)}°C, wind ${Math.round(n.wind_speed_10m)} km/h. Today ${Math.round(w.daily.temperature_2m_min[0])}–${Math.round(w.daily.temperature_2m_max[0])}°C.</p>`, url: "https://open-meteo.com", site: "Open-Meteo" }; } },
+  weather: { label: "Weather", busy: "Checking the forecast…", miss: "Couldn’t find that place", async run(arg) {
+    const [c, day] = arg.split("|"), i = day ? 1 : 0, g = await geo(c), w = await J(`https://api.open-meteo.com/v1/forecast?latitude=${g.latitude}&longitude=${g.longitude}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2`), n = w.current;
+    return { res: `${[g.name, g.admin1, g.country].filter(Boolean).join(", ")}`, html: i ? `<p>${g.name} tomorrow: ${Math.round(w.daily.temperature_2m_min[1])}–${Math.round(w.daily.temperature_2m_max[1])}°C.</p>` : `<p>${g.name}: ${Math.round(n.temperature_2m)}°C and ${WMO(n.weather_code)}, feels like ${Math.round(n.apparent_temperature)}°C, wind ${Math.round(n.wind_speed_10m)} km/h. Today ${Math.round(w.daily.temperature_2m_min[0])}–${Math.round(w.daily.temperature_2m_max[0])}°C.</p>`, url: "https://open-meteo.com", site: "Open-Meteo" }; } },
   time: { label: "Clock", busy: "Looking up the time zone…", miss: "Couldn’t find that place", async run(c) {
     const g = await geo(c), t = new Intl.DateTimeFormat("en-AU", { timeZone: g.timezone, weekday: "long", hour: "numeric", minute: "2-digit" }).format(new Date());
     return { res: g.timezone, html: `<p>It’s ${t} in ${g.name}.</p>`, url: "https://open-meteo.com", site: "Open-Meteo" }; } },
@@ -35,15 +46,25 @@ const T = {
     const v = Function(`"use strict";return(${s})`)(); if (!Number.isFinite(v)) return null;
     return { res: `${e.trim()} = ${+v.toPrecision(12)}`, html: `<p>${e.trim()} = <b>${(+v.toPrecision(12)).toLocaleString("en")}</b></p>`, site: "" }; } }
 };
-const place = t => ((t.match(/\b(?:in|for|at)\s+([a-z][a-z ,.'-]{1,40}?)\s*(?:today|now|right now|\?|$)/) || [])[1] || "Adelaide").trim();
-T.web = { label: "Web Search", busy: "Searching the web…", miss: "No web result", run: async q => {
-  const c = cfg(), s = q.replace(/^(search|google|look up|lookup|find)\s+(for\s+)?/i, "").replace(/\?$/, "").trim();
-  if (c.googleKey && c.googleCx) { try { const r = await T.google.run(s); if (r) return r; } catch (e) { console.warn("google", e); } }
-  return T.wiki.run(q); } };
+const TAIL = /\s+(today|tonight|tomorrow|now|right now|currently|this week|like)$/i;
+const place = t => {
+  let s = t.replace(/[?!.]+$/, "").trim(), p;
+  while (TAIL.test(s)) s = s.replace(TAIL, "");
+  p = (s.match(/\b(?:in|for|at)\s+([\p{L}][\p{L} ,.'-]{1,40})$/u) || s.match(/^(?!what|how|the|is |will )([\p{L}][\p{L} '-]{1,30}?)\s+(?:weather|forecast|temperature|time)$/u) || [])[1];
+  return (p || "Adelaide").split(",")[0].trim();
+};
+T.web = { label: "Web Search", busy: "Searching the web…", miss: "No web result. Try different words.", run: async q => {
+  const s = q.replace(/^(search|google|look up|lookup|find)\s+(the web\s+)?(for\s+)?/i, "").replace(/\?+$/, "").trim();
+  if (Date.now() > tavilyOff) {
+    try { const r = await T.tavily.run(s); if (r) return r; }
+    catch (e) { tavilyOff = Date.now() + 60000; }   // back off after a failure, then use Wikipedia
+  }
+  return T.wiki.run(s);
+} };
 T.match = t => {
   const m = t.replace(/^(calc(ulate)?|what(’|')?s|what is)\s+/, "");
   if (/^[\d\s+\-*/().%^x×÷,]+$/.test(m) && /\d\s*[+\-*/^x×÷%]\s*[\d(]/.test(m)) return ["calc", m];
-  if (/\b(weather|temperature|forecast)\b/.test(t)) return ["weather", place(t)];
+  if (/\b(weather|temperature|forecast)\b/.test(t)) return ["weather", place(t) + (/\btomorrow\b/.test(t) ? "|1" : "")];
   if (/\btime\b.*\b(in|at)\b/.test(t) || /^(what(’|')?s )?the time\b/.test(t)) return ["time", place(t)];
   if (/\b(your|girish.?s?)\b.*\b(repo|repos|repositories|github)\b|\b(latest|recent) repos\b/.test(t)) return ["github", "github.com/GirishPawar1999"];
   if (/\b(hacker news|trending)\b|\b(tech|technology|dev|developer|programming|software|ai|startup)s? (news|headlines|stories)\b|^(latest |top |today.?s |recent )?(news|headlines)\??$/.test(t)) return ["news", "news.ycombinator.com"];
